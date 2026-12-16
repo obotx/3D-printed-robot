@@ -25,7 +25,7 @@ Both run in any current browser on PC and phone. Nothing has to be installed.
 
 ## What it can do
 
-| | |
+| Property | Value |
 | --- | --- |
 | Height | 100 cm |
 | Base | 38 × 30 cm, two driven wheels and two swivel wheels |
@@ -74,12 +74,11 @@ Both run in any current browser on PC and phone. Nothing has to be installed.
 
 Read [Safety and open points](docs/08-safety.md) before you switch it on. All ten chapters are in the [documentation](docs/README.md), also as one [PDF](docs/build-guide.pdf).
 
-| | | |
+| Carriage | Column rotation | Gripper |
 | :---: | :---: | :---: |
 | [![Exploded view of a carriage](docs/images/carriage.png)](docs/04-assembly.md#4-four-carriages) | [![Exploded view of the column rotation](docs/images/rotation.png)](docs/04-assembly.md#1-core-and-bearings) | [![Exploded view of the gripper](docs/images/gripper-exploded.png)](docs/04-assembly.md#7-arm-and-gripper) |
-| Carriage | Column rotation | Gripper |
+| **Base** | **Wiring** | **Cable route** |
 | [![View into the open base](docs/images/base.png)](docs/04-assembly.md#2-base-and-wheels) | [![Wiring diagram](docs/images/wiring.png)](docs/05-wiring.md) | [![Cable route](docs/images/cable-route.png)](docs/05-wiring.md#cable-route) |
-| Base | Wiring | Cable route |
 
 ## Run the control program
 
