@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rack robot</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#17263b;--mute:#5d6b7e;--line:#d6dde6;--blue:#29507f;--red:#c62f28;--ok:#2f7d4f}
+@media(prefers-color-scheme:dark){:root{--bg:#121a24;--card:#1b2633;--ink:#e8eef5;--mute:#9aa9bb;--line:#2e3d4f;--blue:#5f93cf;--red:#e2544c;--ok:#58b27e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}h2{font-size:16px;margin:0 0 10px}
+#top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}#msg{flex:1 1 220px;min-height:1.4em}
+button{font:inherit;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff}#stop{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;padding:10px 28px}
+label{display:block;margin:12px 0 2px;display:flex;justify-content:space-between}label span{color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue)}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:300px}
+.pad button{min-height:60px;touch-action:none;user-select:none;-webkit-user-select:none}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);font-weight:400}td:first-child,th:first-child{text-align:left}th{color:var(--mute)}
+.err{color:var(--red)}.good{color:var(--ok)}small{color:var(--mute)}
+</style></head><body><main>
+<section id="top"><button id="stop">Stop</button><div id="msg" role="status">Connecting</div>
+<button class="main" data-c="home">Home</button><button data-c="park">Park</button><button data-c="clear">Clear fault</button><button data-c="off">Motors off</button></section>
+<section><h2>Arm</h2><div id="sl"></div></section>
+<section><h2>Drive</h2><small>Hold a button to drive.</small><div class="pad" style="margin-top:10px">
+<i></i><button data-v="1" data-w="0">Ahead</button><i></i><button data-v="0" data-w="1">Left</button><i></i><button data-v="0" data-w="-1">Right</button><i></i><button data-v="-1" data-w="0">Back</button><i></i></div>
+<label>Speed<span id="spv">40 %</span></label><input type="range" id="sp" min="10" max="100" value="40"></section>
+<section><h2>Motors</h2><table><thead><tr><th>Motor</th><th>Torque</th><th>Temperature</th></tr></thead><tbody id="mot"></tbody></table></section>
+</main><script>
+const $=s=>document.querySelector(s),N={height:['Height of the gripper','mm',5],reach:['Reach','mm',5],tilt:['Arm tilt','°',1],yaw:['Column rotation','°',1],grip:['Gripper opening per finger','mm',1]};
+let built=0,hold=null,lim,note=0;
+const msg=(t,c='')=>{const m=$('#msg');m.textContent=t;m.className=c};
+async function send(o){try{const r=await fetch('/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});const j=await r.json();if(j.error){msg(j.error,'err');note=Date.now()+4000}}catch(e){msg('No connection to the robot','err')}}
+function build(s){lim=s.limits;for(const k in N){const [t,u,st]=N[k];const d=document.createElement('div');d.innerHTML=`<label for="r_${k}">${t}<span id="v_${k}"></span></label><input type="range" id="r_${k}" step="${st}" min="${lim[k][0]}" max="${lim[k][1]}">`;$('#sl').append(d);const r=$('#r_'+k);r.oninput=()=>$('#v_'+k).textContent=r.value+' '+u;r.onchange=()=>send({cmd:'goto',[k]:+r.value})}built=1}
+async function poll(){try{const s=await(await fetch('/state')).json();if(!built)build(s);
+for(const k in N){const r=$('#r_'+k);if(document.activeElement!==r||s.busy)r.value=s.target[k];$('#v_'+k).textContent=(s.measured?s.measured[k].toFixed(k=='tilt'||k=='yaw'?1:0).replace(/^-0(\.0)?$/,'0'):'-')+' '+N[k][1]}
+if(Date.now()>note)msg(s.state=='ready'?(s.waiting?'Waiting: '+s.waiting:s.busy?'Moving':'Ready'):s.message,s.state=='ready'?'good':s.state=='fault'?'err':'');
+$('#mot').innerHTML=Object.keys(s.torque).map(n=>`<tr><td>${n}</td><td>${s.torque[n].toFixed(2)} Nm</td><td>${s.temp[n].toFixed(0)} °C</td></tr>`).join('')}catch(e){msg('No connection to the robot','err')}setTimeout(poll,250)}
+$('#stop').onclick=()=>{hold=null;send({cmd:'stop'})};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const c=b.dataset.c;if(c=='home'){const f=confirm('Is everything ready?\n\n- Gripper empty\n- Both carriages pushed down\n- Arm pointing straight forward, over the swivel wheels\n- 50 cm free behind the column');if(!f)return}if(c=='off'&&!confirm('The arm sinks when the motors are switched off. Is it parked?'))return;send({cmd:c,forward:true})});
+$('#sp').oninput=e=>$('#spv').textContent=e.target.value+' %';
+document.querySelectorAll('[data-v]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);hold=b};b.onpointerup=b.onpointercancel=()=>{hold=null;send({cmd:'drive',v:0,w:0})}});
+setInterval(()=>{if(hold){const p=$('#sp').value/100;send({cmd:'drive',v:hold.dataset.v*lim.drive*p,w:hold.dataset.w*lim.turn*p})}},150);
+addEventListener('blur',()=>hold=null);poll();
+</script></body></html>

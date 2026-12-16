@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rack robot: a 100 cm tall 3D-printed robot</title>
+<meta name="description" content="Drive it in the browser, turn the 3D model, then print it: a 100 cm tall robot with printed racks, seven brushless motors and a Raspberry Pi.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315315a'/%3E%3Cpath d='M9 4h4v24H9zM19 4h4v24h-4z' fill='%23a9c3ea'/%3E%3Cpath d='M7 13h20v5H7z' fill='%23ee8b2d'/%3E%3C/svg%3E">
+<meta property="og:title" content="Rack robot: a 100 cm tall 3D-printed robot">
+<meta property="og:description" content="Drive it in the browser, turn the 3D model, then print it.">
+<meta property="og:image" content="https://obotx.github.io/3D-printed-robot/images/social.jpg">
+<meta property="og:url" content="https://obotx.github.io/3D-printed-robot/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(assets/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(assets/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(assets/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(assets/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+
+/* colours of the printed parts: beam, plate, turntable, pinion, and the studio floor of the pictures */
+:root{color-scheme:light;--beam:#a9c4ec;--beam2:#86a8da;--plate:#1d4172;--orange:#f08c22;--pinion:#d62f2a;--stage1:#223a5c;--stage2:#62789a;--paper:#f5f8fc;--ink:#14263f;--mute:#4d5f78;--hair:#d3ddea;--link:#1d4f94}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#0f1b2c;--ink:#e8eef7;--mute:#a6b6cb;--hair:#2a3c56;--link:#a9c4ec;--stage1:#1a2e4b;--stage2:#4f6587}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.6 Barlow,"Segoe UI",system-ui,sans-serif}
+img,video{display:block;max-width:100%;height:auto}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+h1,h2{font-family:"Barlow Condensed",Barlow,"Arial Narrow",sans-serif;font-weight:600;line-height:1;margin:0;text-wrap:balance}
+h2{font-size:clamp(34px,4.4vw,58px)}
+p{margin:0}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+
+/* the mast on the left edge: the carriage climbs its rack while you scroll */
+#mast,#carriage{display:none}
+@media (min-width:1180px){
+  body{padding-left:118px}
+  #mast{display:block;position:fixed;z-index:3;left:0;top:0;bottom:0;width:40px;background:linear-gradient(90deg,var(--beam) 0 26px,var(--beam2) 26px 30px,transparent 30px)}
+  #mast::after{content:"";position:absolute;left:30px;top:0;bottom:0;width:8px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='11.781'%3E%3Cpath d='M0 0 8 3.6v4.6L0 11.781z' fill='%2386a8da'/%3E%3C/svg%3E") 0 0/8px 11.781px repeat-y}
+  #carriage{display:block;position:fixed;z-index:4;left:6px;top:0;width:106px;height:88px;will-change:transform}
+  #carriage svg{display:block;overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#carriage{display:none}}
+
+/* hero */
+#top{position:relative;background:linear-gradient(var(--stage1),var(--stage2) 92%);color:#fff;margin-left:-118px;padding-left:118px;overflow-x:clip}
+@media (max-width:1179px){#top{margin-left:0;padding-left:0}}
+#top nav{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 26px;padding:18px 0;font-weight:500}
+#top nav a{color:#fff;text-decoration:none;padding:6px 0}
+#top nav a:hover{text-decoration:underline}
+#top nav a:first-child{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;font-size:26px;margin-right:auto}
+#top .say{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 56px;align-items:end;padding:clamp(20px,4vw,52px) 0 0}
+h1{font-size:clamp(52px,8.6vw,124px);line-height:.9}
+#top .say p{font-size:clamp(18px,1.6vw,21px);line-height:1.5;max-width:36ch}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.btn{display:inline-block;font-weight:600;text-decoration:none;border-radius:6px;padding:13px 22px;background:var(--orange);color:#1b1206;border:2px solid var(--orange)}
+.btn:hover{background:#ffa13d;border-color:#ffa13d}
+.btn.line{background:transparent;color:#fff;border-color:#c9d8ee}
+.btn.line:hover{background:#ffffff1f}
+#robots{width:min(1500px,104%);max-width:none;margin:clamp(10px,2.2vw,36px) 0 0 50%;transform:translateX(-50%)}
+
+section{padding:clamp(56px,8vw,112px) 0 0}
+.lead{color:var(--mute);font-size:clamp(18px,1.6vw,21px);line-height:1.5;max-width:60ch;margin-top:16px}
+
+/* screens */
+.screen{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:24px 48px;align-items:center}
+.screen+.screen{margin-top:clamp(40px,6vw,84px)}
+.screen.turn{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}
+.screen .pic{display:block;border:1px solid var(--hair);border-radius:8px;overflow:hidden;background:#fff}
+.screen p{margin:14px 0 22px;color:var(--mute)}
+
+/* how it moves */
+.how{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:28px;margin-top:36px}
+.how figure{margin:0}
+.how figure:nth-child(1){grid-column:1/8}
+.how figure:nth-child(2){grid-column:8/13;align-self:end}
+.how img{border-radius:8px;width:100%}
+figcaption{margin-top:12px;color:var(--mute);max-width:56ch}
+figcaption b{color:var(--ink);font-weight:600}
+
+.size{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:28px 56px;align-items:center;margin-top:32px}
+.size img{border:1px solid var(--hair);border-radius:8px;background:#fff}
+dl{display:grid;grid-template-columns:1fr auto;margin:0}
+dt,dd{padding:10px 0;border-bottom:1px solid var(--hair);margin:0}
+dt{color:var(--mute);padding-right:20px}
+dd{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+
+#parts{margin-top:clamp(56px,8vw,112px);padding:0;background:#48607f;color:#fff;margin-left:-118px;padding-left:118px}
+@media (max-width:1179px){#parts{margin-left:0;padding-left:0}}
+#parts img{width:100%}
+@media (min-width:1180px){#parts img{width:calc(100% + 80px);max-width:none;margin-left:-80px}}
+#parts .wrap{padding:34px 0 42px;display:flex;flex-wrap:wrap;gap:10px 48px;align-items:baseline;justify-content:space-between}
+#parts p{max-width:52ch}
+#parts a{color:#fff}
+
+ol{list-style:none;counter-reset:s;margin:32px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 48px}
+ol li{counter-increment:s;display:grid;grid-template-columns:54px 1fr;padding:18px 0;border-top:1px solid var(--hair)}
+ol li::before{content:counter(s);font:600 44px/1 "Barlow Condensed",Barlow,sans-serif;color:var(--orange)}
+ol a{font-weight:600}
+ol span{display:block;color:var(--mute);line-height:1.45}
+
+.last{display:grid;grid-template-columns:1fr 1fr;gap:40px 72px;padding-bottom:clamp(56px,8vw,112px)}
+.last p{margin-top:14px;color:var(--mute)}
+.last ul{list-style:none;margin:14px 0 0;padding:0}
+.last li{border-bottom:1px solid var(--hair)}
+.last li a{display:flex;justify-content:space-between;gap:16px;padding:12px 0;font-weight:600}
+.last li span{color:var(--mute);font-weight:400;white-space:nowrap}
+footer{border-top:1px solid var(--hair);padding:26px 0 40px;color:var(--mute);font-size:16px}
+
+@media (max-width:860px){
+  #top .say,.screen,.screen.turn,.size,.last{grid-template-columns:minmax(0,1fr)}
+  .screen.turn .pic{order:-1}
+  .how figure:nth-child(n){grid-column:1/-1}
+  #robots{width:150%}
+  #top{overflow:hidden}
+}
+</style>
+</head>
+<body>
+<div id="mast" aria-hidden="true"></div>
+<div id="carriage" aria-hidden="true">
+  <svg width="106" height="88" viewBox="0 0 106 88">
+    <path d="M8 4h60l28 20v40L68 84H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#1d4172"/>
+    <g fill="#c9ced6"><circle cx="12" cy="14" r="4"/><circle cx="12" cy="74" r="4"/><circle cx="70" cy="14" r="4"/><circle cx="70" cy="74" r="4"/></g>
+    <rect x="0" y="26" width="24" height="36" fill="#a9c4ec"/><rect x="20" y="26" width="4" height="36" fill="#86a8da"/>
+    <g id="pinion" transform="translate(58 44)"><path d="M25.2 -4.9L25.4 -3.6L33.5 -2.0L33.5 2.0L25.4 3.6L25.2 4.9L25.2 5.1L24.9 6.4L31.7 11.0L30.2 14.6L22.1 13.1L21.4 14.2L21.3 14.4L20.5 15.4L25.1 22.3L22.3 25.1L15.4 20.5L14.4 21.3L14.2 21.4L13.1 22.1L14.6 30.2L11.0 31.7L6.4 24.9L5.1 25.2L4.9 25.2L3.6 25.4L2.0 33.5L-2.0 33.5L-3.6 25.4L-4.9 25.2L-5.1 25.2L-6.4 24.9L-11.0 31.7L-14.6 30.2L-13.1 22.1L-14.2 21.4L-14.4 21.3L-15.4 20.5L-22.3 25.1L-25.1 22.3L-20.5 15.4L-21.3 14.4L-21.4 14.2L-22.1 13.1L-30.2 14.6L-31.7 11.0L-24.9 6.4L-25.2 5.1L-25.2 4.9L-25.4 3.6L-33.5 2.0L-33.5 -2.0L-25.4 -3.6L-25.2 -4.9L-25.2 -5.1L-24.9 -6.4L-31.7 -11.0L-30.2 -14.6L-22.1 -13.1L-21.4 -14.2L-21.3 -14.4L-20.5 -15.4L-25.1 -22.3L-22.3 -25.1L-15.4 -20.5L-14.4 -21.3L-14.2 -21.4L-13.1 -22.1L-14.6 -30.2L-11.0 -31.7L-6.4 -24.9L-5.1 -25.2L-4.9 -25.2L-3.6 -25.4L-2.0 -33.5L2.0 -33.5L3.6 -25.4L4.9 -25.2L5.1 -25.2L6.4 -24.9L11.0 -31.7L14.6 -30.2L13.1 -22.1L14.2 -21.4L14.4 -21.3L15.4 -20.5L22.3 -25.1L25.1 -22.3L20.5 -15.4L21.3 -14.4L21.4 -14.2L22.1 -13.1L30.2 -14.6L31.7 -11.0L24.9 -6.4L25.2 -5.1Z" fill="#d62f2a"/><path d="M0-10 8.7-5v10L0 10-8.7 5V-5z" fill="#2f9b55"/><circle r="4" fill="#c9ced6"/></g>
+  </svg>
+</div>
+
+<header id="top">
+  <div class="wrap">
+    <nav aria-label="Main"><a href="#top">Rack robot</a><a href="simulation.html">Simulation</a><a href="3d-model.html">3D model</a><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/README.md">Documentation</a><a href="https://github.com/obotx/3D-printed-robot">Files on GitHub</a></nav>
+    <div class="say">
+      <h1>A robot on printed racks</h1>
+      <div>
+        <p>100 cm tall, seven brushless motors and a Raspberry Pi. It drives, turns its column, tilts its arm and lifts 500 g. All 141 printed parts fit a normal 3D printer.</p>
+        <div class="go"><a class="btn" href="simulation.html">Open the simulation</a><a class="btn line" href="3d-model.html">Open the 3D model</a></div>
+      </div>
+    </div>
+  </div>
+  <img id="robots" src="images/robots.webp" width="2400" height="1233" alt="The robot in three positions: arm tilted up, arm level, column turned and arm tilted down">
+</header>
+
+<main>
+<section class="wrap" aria-label="Try it">
+  <div class="screen">
+    <a class="pic" href="simulation.html"><video id="clip" src="images/simulation.mp4" poster="images/simulation-clip.jpg" width="960" height="600" muted loop playsinline preload="metadata" aria-label="Moving picture of the simulation: the robot takes a can from one stand and carries it to the other"></video></a>
+    <div><h2>Drive it in your browser</h2><p>Start the pick and place demo, move every axis or drive with the keys W, A, S and D. Press the red stop button and watch the arm sink. The torque of the motors runs along below.</p><a class="btn" href="simulation.html">Open the simulation</a></div>
+  </div>
+  <div class="screen turn">
+    <div><h2>Look at every part</h2><p>Turn the model and open the base. Click a part to see its size, walls, infill and weight.</p><a class="btn" href="3d-model.html">Open the 3D model</a></div>
+    <a class="pic" href="3d-model.html"><img src="images/3d-model.png" width="1600" height="1000" loading="lazy" alt="The 3D model page: the robot on the left, sliders for every axis on the right"></a>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>The masts are the racks</h2>
+  <p class="lead">Each mast is a stack of printed beams with teeth on one side, pulled together by threaded rods. A pinion on the motor climbs up and down. When both carriages move together, the arm rises. When one moves further than the other, the arm tilts.</p>
+  <div class="how">
+    <figure><img src="images/rack.jpg" width="1600" height="1067" loading="lazy" alt="Cutaway of a carriage: a red pinion runs on the teeth of the mast, rollers hold the carriage on the beam"><figcaption><b>Rack and pinion.</b> Cutaway without front plate and motor. One motor turn moves the carriage by 75 mm.</figcaption></figure>
+    <figure><img src="images/gripper.jpg" width="1600" height="1067" loading="lazy" alt="The gripper holds a yellow can between two black pads"><figcaption><b>Gripper.</b> One motor closes both fingers from the left and right, so the object stays in the middle.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Size and reach</h2>
+  <div class="size">
+    <a href="images/dimensions.png"><img src="images/dimensions.png" width="2250" height="1418" loading="lazy" alt="Side and front view of the robot with all dimensions"></a>
+    <dl>
+      <dt>Height</dt><dd>100 cm</dd>
+      <dt>Base</dt><dd>38 × 30 cm</dd>
+      <dt>Weight with batteries</dt><dd>about 14.5 kg</dd>
+      <dt>Load at full reach</dt><dd>500 g</dd>
+      <dt>Reach from the column</dt><dd>49 cm</dd>
+      <dt>Travel of the carriages</dt><dd>60 cm</dd>
+      <dt>Height of the gripper</dt><dd>16 to 113 cm</dd>
+      <dt>Arm tilt</dt><dd>45° up and down</dd>
+      <dt>Column rotation</dt><dd>160° each way</dd>
+    </dl>
+  </div>
+</section>
+
+<section id="parts">
+  <img src="images/parts.jpg" width="2000" height="1125" loading="lazy" alt="All printed parts of the robot laid out side by side">
+  <div class="wrap"><h2>141 printed pieces</h2><p>49 different files, 7.4 kg of PETG and 0.1 kg of soft TPU. About 190 hours on a fast printer, without supports. <a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/02-print-list.md">Open the print list</a></p></div>
+</section>
+
+<section class="wrap">
+  <h2>Build it</h2>
+  <ol>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/02-print-list.md">Print the parts</a><span>Start with the small fit test.</span></div></li>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/03-shopping-list.md">Buy the rest</a><span>Motors, bearings, rods and electronics, roughly $1,000.</span></div></li>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/04-assembly.md">Assemble it</a><span>Seven steps with exploded views.</span></div></li>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/05-wiring.md">Wire it</a><span>One supply cable, one data line, one stop button.</span></div></li>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/06-first-start.md">Start it</a><span>Number the motors, check the directions, press Home.</span></div></li>
+    <li><div><a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/07-software.md">Program it</a><span>A few lines of Python move the arm.</span></div></li>
+  </ol>
+</section>
+
+<section class="wrap last">
+  <div>
+    <h2>Nobody has built it yet</h2>
+    <p>The design is checked in CAD and in simulation: nothing collides, every file prints without supports, and the software passes its tests. Sinking speed, motor heat and grip can only be measured on a real robot.</p>
+    <p>Read <a href="https://github.com/obotx/3D-printed-robot/blob/main/docs/08-safety.md">Safety and open points</a> before you switch one on.</p>
+  </div>
+  <div>
+    <h2>Download release 1.0</h2>
+    <ul>
+      <li><a href="https://github.com/obotx/3D-printed-robot/releases/download/v1.0/rack-robot-1.0.zip">Everything <span>ZIP</span></a></li>
+      <li><a href="https://github.com/obotx/3D-printed-robot/releases/download/v1.0/rack-robot-1.0-stl.zip">Print files <span>STL</span></a></li>
+      <li><a href="https://github.com/obotx/3D-printed-robot/releases/download/v1.0/rack-robot-1.0-step.zip">CAD files <span>STEP</span></a></li>
+      <li><a href="build-guide.pdf">Build guide <span>PDF</span></a></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">© 2026 obotx. Licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>: build it, change it and share it, but not for money. The pages use three.js (MIT) and the font Barlow (SIL Open Font License).</div></footer>
+
+<script>
+{
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // the carriage follows the page: at the top it stands high on the mast, at the end it is down
+  const car = document.querySelector('#carriage'), gear = document.querySelector('#pinion');
+  const place = () => {
+    const way = document.documentElement.scrollHeight - innerHeight, p = way > 0 ? Math.min(1, Math.max(0, scrollY / way)) : 0;
+    const y = 64 + p * (innerHeight - 64 - 112);
+    car.style.transform = `translateY(${y}px)`;
+    gear.setAttribute('transform', `translate(58 44) rotate(${((y / 30) * 180) / Math.PI})`);
+  };
+  if (!calm) { addEventListener('scroll', place, { passive: true }); addEventListener('resize', place); place(); }
+  // the clip plays only while it is in sight
+  const clip = document.querySelector('#clip');
+  if (!calm && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) clip.play().catch(() => {}); else clip.pause(); }, { threshold: 0.3 }).observe(clip);
+}
+</script>
+</body>
+</html>

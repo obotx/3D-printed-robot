@@ -1,0 +1,9 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.service text eol=lf
+*.stl binary
+*.step -text -diff linguist-generated
+web/vendor/** linguist-vendored
+web/model.json -diff linguist-generated
+docs/simulation.html -diff linguist-generated
+docs/3d-model.html -diff linguist-generated
