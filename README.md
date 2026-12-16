@@ -1,6 +1,6 @@
 # Rack robot: a 100 cm tall 3D-printed robot
 
-[![Release 1.0](https://img.shields.io/badge/release-1.0-1d4172)](https://github.com/obotx/3D-printed-robot/releases/tag/v1.0)
+[![Release 1.0](https://img.shields.io/badge/release-1.0-1d4172)](https://github.com/obotx/3D-printed-robot/releases)
 [![Try the simulation](https://img.shields.io/badge/try_it-simulation-f08c22)](https://obotx.github.io/3D-printed-robot/simulation.html)
 [![Open the 3D model](https://img.shields.io/badge/open-3D_model-f08c22)](https://obotx.github.io/3D-printed-robot/3d-model.html)
 [![Licence CC BY-NC-SA 4.0](https://img.shields.io/badge/licence-CC_BY--NC--SA_4.0-555)](LICENSE)
@@ -119,7 +119,9 @@ The program refuses every target in which the arm would touch the base, the top 
 | [calc](calc) | Loads, stability and collision check |
 | [web](web) | Source of the 3D model and the simulation |
 
-Everything in one ZIP file, print files only, or CAD files only: see [release 1.0](https://github.com/obotx/3D-printed-robot/releases/tag/v1.0).
+**Download:** [everything](https://github.com/obotx/3D-printed-robot/archive/refs/heads/main.zip), [print files](https://github.com/obotx/3D-printed-robot/raw/main/docs/downloads/rack-robot-stl.zip), [CAD files](https://github.com/obotx/3D-printed-robot/raw/main/docs/downloads/rack-robot-step.zip) or the [build guide as PDF](https://github.com/obotx/3D-printed-robot/raw/main/docs/build-guide.pdf)
+
+After unpacking "everything", open `docs/index.html` with a double click. The simulation and the 3D model also work without internet.
 
 ## Licence
 

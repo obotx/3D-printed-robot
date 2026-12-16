@@ -1,7 +1,9 @@
 """Writes docs/simulation.html and docs/3d-model.html: libraries, font, model data and scripts in one file each, so that
-the pages also open from the disk without internet.  Run:  python build.py"""
+the pages also open from the disk without internet. Also packs the print files and the CAD files into docs/downloads.
+Run:  python build.py"""
 import base64
 import pathlib
+import zipfile
 
 HERE = pathlib.Path(__file__).parent
 V = HERE / 'vendor'
@@ -33,7 +35,20 @@ def build(src, out, scripts):
     print(out, round(len(page.encode()) / 1e6, 2), 'MB')
 
 
+def pack(folder, out):
+    """All files of a folder in one ZIP, with the print list and the licence. Fixed dates: same content, same file."""
+    root = HERE.parent
+    files = sorted((root / folder).iterdir()) + [root / 'print-list.csv', root / 'LICENSE']
+    out.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(out, 'w') as z:
+        for f in files:
+            z.writestr(zipfile.ZipInfo(f'rack-robot-{folder}/{f.name}', (2026, 12, 16, 12, 0, 0)), f.read_bytes(), zipfile.ZIP_DEFLATED, 9)
+    print(out, round(out.stat().st_size / 1e6, 2), 'MB')
+
+
 if __name__ == '__main__':
     out = HERE.parent / 'docs'
     build(HERE / 'simulation.html', out / 'simulation.html', {'/*SIM-CORE*/': HERE / 'sim-core.js', '/*ROBOT-VIEW*/': HERE / 'robot-view.js', '/*SIM-PAGE*/': HERE / 'sim-page.js'})
     build(HERE / 'model.html', out / '3d-model.html', {'/*MODEL-PAGE*/': HERE / 'model-page.js'})
+    for folder in ('stl', 'step'):
+        pack(folder, out / 'downloads' / f'rack-robot-{folder}.zip')
